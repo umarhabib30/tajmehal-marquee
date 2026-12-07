@@ -95,6 +95,7 @@ Route::middleware(['auth', 'admin_role'])->group(function () {
 
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('booking', [BookingController::class, 'index'])->name('booking.index');
+            Route::get('booking/pending-dues', [BookingController::class, 'pendingDues'])->name('booking.pending');
             Route::get('booking/create', [BookingController::class, 'create'])->name('booking.create');
             Route::post('booking/store', [BookingController::class, 'store'])->name('booking.store');
             Route::get('booking/show/{id}', [BookingController::class, 'show'])->name('booking.show');

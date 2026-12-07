@@ -44,6 +44,7 @@ return [
         'inventory.stock.restore' => ['inventory', 'edit'],
 
         'admin.booking.index' => ['booking', 'view'],
+        'admin.booking.pending' => ['booking', 'view'],
         'admin.booking.show' => ['booking', 'view'],
         'admin.booking.getCustomer' => ['booking', 'view'],
         'admin.booking.getPackageDishes' => ['booking', 'view'],

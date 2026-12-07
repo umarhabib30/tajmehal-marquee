@@ -507,6 +507,8 @@
                                             @modulePerm('booking', 'view')
                                                 <li class="nav-item"><a class="nav-link"
                                                         href="{{ route('admin.booking.index') }}">View All</a></li>
+                                                <li class="nav-item"><a class="nav-link"
+                                                        href="{{ route('admin.booking.pending') }}">Pending Dues</a></li>
                                             @endmodulePerm
                                             @modulePerm('booking', 'create')
                                                 <li class="nav-item"><a class="nav-link"

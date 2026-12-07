@@ -45,6 +45,54 @@ class BookingController extends Controller
         return view('admin.bookings.index', $data);
     }
 
+    public function pendingDues(Request $request)
+    {
+        $filters = $request->validate([
+            'month' => ['nullable', 'integer', 'between:1,12'],
+            'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+        ]);
+
+        $month = isset($filters['month']) ? (int) $filters['month'] : null;
+        $year = isset($filters['year']) ? (int) $filters['year'] : (int) now()->year;
+
+        $paidFromPayments = '(SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.booking_id = bookings.id)';
+
+        $query = Booking::query()
+            ->with('customer')
+            ->select([
+                'bookings.*',
+                DB::raw("GREATEST(bookings.total_amount - {$paidFromPayments}, 0) as pending_amount"),
+            ])
+            ->where(function ($query) {
+                $query->whereNull('status')
+                    ->orWhereNotIn('status', [
+                        Booking::STATUS_CANCELLED,
+                        Booking::STATUS_QUOTATION,
+                    ]);
+            })
+            ->whereRaw("GREATEST(bookings.total_amount - {$paidFromPayments}, 0) > 0")
+            ->whereYear('event_date', $year);
+
+        if ($month) {
+            $query->whereMonth('event_date', $month);
+        }
+
+        $bookings = $query->orderByDesc('event_date')->orderByDesc('id')->get();
+        $totalPending = (int) $bookings->sum('pending_amount');
+        $totalBookingAmount = (int) $bookings->sum('total_amount');
+
+        return view('admin.bookings.pending', [
+            'bookings' => $bookings,
+            'totalPending' => $totalPending,
+            'totalBookingAmount' => $totalBookingAmount,
+            'month' => $month,
+            'year' => $year,
+            'heading' => 'Pending Dues',
+            'active' => 'booking',
+            'title' => 'Pending Dues',
+        ]);
+    }
+
     // Show create form
 
     public function create($id = null)
