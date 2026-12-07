@@ -53,7 +53,7 @@ class BookingController extends Controller
         ]);
 
         $month = isset($filters['month']) ? (int) $filters['month'] : null;
-        $year = isset($filters['year']) ? (int) $filters['year'] : (int) now()->year;
+        $year = isset($filters['year']) ? (int) $filters['year'] : null;
 
         $paidFromPayments = '(SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.booking_id = bookings.id)';
 
@@ -70,8 +70,11 @@ class BookingController extends Controller
                         Booking::STATUS_QUOTATION,
                     ]);
             })
-            ->whereRaw("GREATEST(bookings.total_amount - {$paidFromPayments}, 0) > 0")
-            ->whereYear('event_date', $year);
+            ->whereRaw("GREATEST(bookings.total_amount - {$paidFromPayments}, 0) > 0");
+
+        if ($year) {
+            $query->whereYear('event_date', $year);
+        }
 
         if ($month) {
             $query->whereMonth('event_date', $month);

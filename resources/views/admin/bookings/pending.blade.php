@@ -257,7 +257,8 @@
             color: var(--pd-muted);
         }
 
-        .pending-dues-page .print-only {
+        .pending-dues-page .print-only,
+        .pending-dues-page .print-table-totals {
             display: none;
         }
 
@@ -403,16 +404,37 @@
                 text-align: left !important;
             }
 
+            .pending-dues-page .table thead {
+                display: table-header-group !important;
+            }
+
+            /* Keep totals with table body so they print once at the end, not on every page */
+            .pending-dues-page .table tfoot {
+                display: none !important;
+            }
+
+            .pending-dues-page .print-table-totals {
+                display: table !important;
+                width: 100% !important;
+                border-collapse: collapse !important;
+                table-layout: fixed !important;
+                margin-top: 0 !important;
+                font-size: 9pt !important;
+                page-break-inside: avoid !important;
+            }
+
+            .pending-dues-page .print-table-totals th,
+            .pending-dues-page .print-table-totals td {
+                border: 1px solid #000 !important;
+                background: #fff !important;
+                color: #000 !important;
+                padding: 4px 5px !important;
+                font-weight: 700 !important;
+            }
+
             .pending-dues-page .table tbody tr,
             .pending-dues-page .table tfoot tr {
                 background: #fff !important;
-            }
-
-            .pending-dues-page .table tfoot th {
-                font-weight: 700 !important;
-                border-top: 1.5px solid #000 !important;
-                background: #fff !important;
-                color: #000 !important;
             }
 
             .pending-dues-page .customer-cell,
@@ -420,11 +442,6 @@
             .pending-dues-page .pending-amount {
                 color: #000 !important;
                 font-weight: 400 !important;
-            }
-
-            .pending-dues-page .table tfoot .total-amount,
-            .pending-dues-page .table tfoot .pending-amount {
-                font-weight: 700 !important;
             }
 
             .pending-dues-page .col-num { width: 5% !important; }
@@ -440,10 +457,17 @@
 
 @section('content')
     @php
-        $periodLabel = $month
-            ? \Carbon\Carbon::create()->month($month)->format('F') . ' ' . $year
-            : 'All months in ' . $year;
+        if ($year && $month) {
+            $periodLabel = \Carbon\Carbon::create()->month($month)->format('F') . ' ' . $year;
+        } elseif ($year) {
+            $periodLabel = 'All months in ' . $year;
+        } elseif ($month) {
+            $periodLabel = \Carbon\Carbon::create()->month($month)->format('F') . ' (all years)';
+        } else {
+            $periodLabel = 'All time';
+        }
         $monthPart = $month ? str_pad((string) $month, 2, '0', STR_PAD_LEFT) : 'all';
+        $yearPart = $year ? (string) $year : 'all';
     @endphp
 
     <div class="row pending-dues-page">
@@ -514,6 +538,7 @@
                         <div class="pd-field">
                             <label class="filter-label" for="pending-year">Year</label>
                             <select id="pending-year" name="year" class="form-control filter-control">
+                                <option value="">All Years</option>
                                 @foreach (range(now()->year + 2, now()->year - 10) as $y)
                                     <option value="{{ $y }}" {{ (int) $year === $y ? 'selected' : '' }}>{{ $y }}</option>
                                 @endforeach
@@ -571,7 +596,7 @@
                                 @endforelse
                             </tbody>
                             @if ($bookings->count())
-                                <tfoot>
+                                <tfoot class="screen-only-totals">
                                     <tr>
                                         <th colspan="5" class="text-right">Totals</th>
                                         <th class="total-amount">₨ {{ number_format($totalBookingAmount, 0) }}</th>
@@ -581,6 +606,20 @@
                                 </tfoot>
                             @endif
                         </table>
+
+                        @if ($bookings->count())
+                            <table class="print-table-totals print-only">
+                                <tr>
+                                    <th class="col-num"></th>
+                                    <th class="col-customer"></th>
+                                    <th class="col-contact"></th>
+                                    <th class="col-event"></th>
+                                    <th class="col-date text-right">Totals</th>
+                                    <th class="col-total">₨ {{ number_format($totalBookingAmount, 0) }}</th>
+                                    <th class="col-pending">₨ {{ number_format($totalPending, 0) }}</th>
+                                </tr>
+                            </table>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -698,7 +737,7 @@
                 }
             });
 
-            doc.save(@json('pending-dues-'.$year.'-'.$monthPart.'.pdf'));
+            doc.save(@json('pending-dues-'.$yearPart.'-'.$monthPart.'.pdf'));
         }
     </script>
 @endsection
